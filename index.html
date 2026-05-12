@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ИС Учёта Договоров</title>
+
+<!-- Supabase JS -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+/* ─────────────────── ТОКЕНЫ ─────────────────── */
+:root {
+  --bg:        #0d1117;
+  --bg2:       #161b22;
+  --bg3:       #21262d;
+  --bg4:       #30363d;
+  --border:    #30363d;
+  --text:      #e6edf3;
+  --text2:     #8b949e;
+  --text3:     #6e7681;
+  --accent:    #2f81f7;
+  --accent2:   #388bfd;
+  --green:     #3fb950;
+  --yellow:    #d29922;
+  --red:       #f85149;
+  --orange:    #e3b341;
+  --purple:    #a371f7;
+  --teal:      #39d353;
+  --radius:    8px;
+  --shadow:    0 4px 24px rgba(0,0,0,.4);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { height: 100%; }
+body {
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+}
+
+/* ─────────────────── ШАПКА ─────────────────── */
+.topbar {
+  display: flex; align-items: center; gap: 16px;
+  padding: 0 24px;
+  height: 56px;
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.topbar-logo {
+  font-weight: 700; font-size: 16px; color: var(--text);
+  display: flex; align-items: center; gap: 10px;
+  letter-spacing: -.3px;
+}
+.topbar-logo span.dot { color: var(--accent); }
+.topbar-sep { flex: 1; }
+.topbar-user { color: var(--text2); font-size: 13px; }
+.conn-badge {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 12px; padding: 4px 10px;
+  background: var(--bg3); border-radius: 20px;
+  border: 1px solid var(--border);
+}
+.conn-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
+.conn-dot.ok { background: var(--green); }
+
+/* ─────────────────── LAYOUT ─────────────────── */
+.layout { display: flex; flex: 1; overflow: hidden; }
+
+/* Сайдбар */
+.sidebar {
+  width: 220px; flex-shrink: 0;
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  padding: 12px 0;
+  overflow-y: auto;
+}
+.nav-section { padding: 4px 12px 2px; font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: .8px; margin-top: 8px; }
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 16px;
+  cursor: pointer; color: var(--text2);
+  border-left: 2px solid transparent;
+  transition: all .15s;
+  user-select: none;
+}
+.nav-item:hover { background: var(--bg3); color: var(--text); }
+.nav-item.active { background: rgba(47,129,247,.1); color: var(--accent2); border-left-color: var(--accent); }
+.nav-icon { font-size: 16px; width: 20px; text-align: center; flex-shrink: 0; }
+.nav-badge {
+  margin-left: auto; background: var(--red);
+  color: #fff; font-size: 11px; padding: 1px 6px; border-radius: 10px;
+}
+
+/* Контент */
+.content {
+  flex: 1; overflow-y: auto;
+  padding: 24px;
+  background: var(--bg);
+}
+
+/* ─────────────────── НАСТРОЙКИ ─────────────────── */
+.setup-card {
+  max-width: 560px; margin: 40px auto;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 36px;
+}
+.setup-card h2 { font-size: 20px; margin-bottom: 6px; }
+.setup-card p { color: var(--text2); margin-bottom: 28px; line-height: 1.5; }
+.form-group { margin-bottom: 16px; }
+.form-group label { display: block; margin-bottom: 6px; font-size: 13px; color: var(--text2); }
+.form-group input, .form-group select, .form-group textarea {
+  width: 100%; padding: 8px 12px;
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 6px; color: var(--text); font-size: 14px;
+  outline: none; transition: border-color .15s;
+}
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--accent); }
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 16px; border-radius: 6px;
+  font-size: 13px; font-weight: 500; cursor: pointer;
+  border: 1px solid transparent; transition: all .15s;
+}
+.btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.btn-primary:hover { background: var(--accent2); }
+.btn-secondary { background: var(--bg3); color: var(--text); border-color: var(--border); }
+.btn-secondary:hover { background: var(--bg4); }
+.btn-danger { background: rgba(248,81,73,.15); color: var(--red); border-color: rgba(248,81,73,.3); }
+.btn-danger:hover { background: rgba(248,81,73,.25); }
+.btn-success { background: rgba(63,185,80,.15); color: var(--green); border-color: rgba(63,185,80,.3); }
+.btn-sm { padding: 5px 10px; font-size: 12px; }
+
+/* ─────────────────── ДАШБОРД ─────────────────── */
+.page-header { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+.page-title { font-size: 22px; font-weight: 700; }
+.page-title span { color: var(--text2); font-size: 14px; font-weight: 400; margin-left: 8px; }
+
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px,1fr)); gap: 16px; margin-bottom: 28px; }
+.kpi-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 20px 18px;
+}
+.kpi-card .kpi-label { font-size: 12px; color: var(--text2); margin-bottom: 8px; }
+.kpi-card .kpi-value { font-size: 28px; font-weight: 700; line-height: 1; }
+.kpi-card .kpi-sub { font-size: 12px; color: var(--text2); margin-top: 4px; }
+.kpi-card.kpi-green .kpi-value { color: var(--green); }
+.kpi-card.kpi-blue .kpi-value { color: var(--accent2); }
+.kpi-card.kpi-red .kpi-value { color: var(--red); }
+.kpi-card.kpi-yellow .kpi-value { color: var(--yellow); }
+.kpi-card.kpi-orange .kpi-value { color: var(--orange); }
+
+/* ─────────────────── ТАБЛИЦА ─────────────────── */
+.toolbar { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+.search-box {
+  flex: 1; min-width: 200px; padding: 7px 12px;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 6px; color: var(--text); font-size: 13px;
+  outline: none;
+}
+.search-box:focus { border-color: var(--accent); }
+.filter-select {
+  padding: 7px 10px; background: var(--bg2);
+  border: 1px solid var(--border); border-radius: 6px;
+  color: var(--text); font-size: 13px; outline: none;
+}
+.table-wrap {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden;
+}
+table { width: 100%; border-collapse: collapse; }
+thead th {
+  padding: 10px 14px; font-size: 12px; color: var(--text2);
+  text-align: left; border-bottom: 1px solid var(--border);
+  white-space: nowrap; background: var(--bg3);
+  font-weight: 600; letter-spacing: .3px;
+}
+tbody tr { transition: background .1s; cursor: pointer; }
+tbody tr:hover { background: var(--bg3); }
+tbody tr + tr td { border-top: 1px solid var(--border); }
+tbody td { padding: 10px 14px; font-size: 13px; vertical-align: middle; }
+.td-num { font-weight: 600; color: var(--accent2); }
+.td-muted { color: var(--text2); }
+.td-amount { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* Бейджи статусов */
+.badge {
+  display: inline-block; padding: 3px 8px;
+  border-radius: 12px; font-size: 11px; font-weight: 600; white-space: nowrap;
+}
+.badge-green  { background: rgba(63,185,80,.15);  color: var(--green);  }
+.badge-blue   { background: rgba(47,129,247,.15);  color: var(--accent2); }
+.badge-yellow { background: rgba(210,153,34,.15);  color: var(--yellow); }
+.badge-red    { background: rgba(248,81,73,.15);   color: var(--red);    }
+.badge-orange { background: rgba(227,179,65,.15);  color: var(--orange); }
+.badge-purple { background: rgba(163,113,247,.15); color: var(--purple); }
+.badge-gray   { background: var(--bg4); color: var(--text2); }
+
+/* ─────────────────── МОДАЛЬНОЕ ОКНО ─────────────────── */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.65);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 100; padding: 20px;
+}
+.modal {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius); width: 100%; max-width: 780px;
+  max-height: 92vh; display: flex; flex-direction: column;
+  box-shadow: var(--shadow);
+}
+.modal-header {
+  display: flex; align-items: center; gap: 12px;
+  padding: 18px 24px; border-bottom: 1px solid var(--border);
+}
+.modal-title { font-size: 17px; font-weight: 700; flex: 1; }
+.modal-close {
+  background: none; border: none; color: var(--text2);
+  font-size: 20px; cursor: pointer; padding: 2px 6px;
+  border-radius: 4px; line-height: 1;
+}
+.modal-close:hover { background: var(--bg4); color: var(--text); }
+.modal-body { padding: 24px; overflow-y: auto; flex: 1; }
+.modal-footer {
+  padding: 16px 24px; border-top: 1px solid var(--border);
+  display: flex; gap: 10px; justify-content: flex-end;
+}
+
+/* Форма */
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.form-row.cols3 { grid-template-columns: 1fr 1fr 1fr; }
+.form-row.cols1 { grid-template-columns: 1fr; }
+.section-divider { color: var(--text2); font-size: 12px; text-transform: uppercase; letter-spacing: .6px; margin: 20px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+
+/* Детали договора */
+.detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+.detail-row { display: contents; }
+.detail-row dt, .detail-row dd { padding: 9px 14px; border-bottom: 1px solid var(--border); }
+.detail-row dt { color: var(--text2); font-size: 12px; background: var(--bg3); }
+.detail-row dd { font-size: 13px; }
+.detail-stages, .detail-payments { margin-top: 20px; }
+.detail-stages h4, .detail-payments h4 { font-size: 14px; margin-bottom: 10px; }
+
+/* Прогресс-бар */
+.progress-bar { background: var(--bg4); border-radius: 4px; height: 6px; overflow: hidden; }
+.progress-fill { height: 100%; background: var(--accent); border-radius: 4px; transition: width .3s; }
+
+/* Уведомление */
+.toast {
+  position: fixed; bottom: 24px; right: 24px;
+  padding: 12px 20px; border-radius: 8px;
+  font-size: 13px; font-weight: 500;
+  box-shadow: var(--shadow); z-index: 200;
+  animation: slideIn .25s ease;
+}
+.toast.success { background: rgba(63,185,80,.9); color: #fff; }
+.toast.error   { background: rgba(248,81,73,.9); color: #fff; }
+@keyframes slideIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+
+/* ─────────────────── TABS ─────────────────── */
+.tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+.tab {
+  padding: 8px 16px; cursor: pointer; font-size: 13px;
+  color: var(--text2); border-bottom: 2px solid transparent;
+  transition: all .15s; margin-bottom: -1px;
+}
+.tab:hover { color: var(--text); }
+.tab.active { color: var(--accent2); border-bottom-color: var(--accent); }
+
+/* ─────────────────── ПУСТЫЕ СОСТОЯНИЯ ─────────────────── */
+.empty-state {
+  text-align: center; padding: 60px 20px; color: var(--text2);
+}
+.empty-state .empty-icon { font-size: 40px; margin-bottom: 12px; }
+.empty-state p { font-size: 14px; }
+
+/* ─────────────────── ЛОАДЕР ─────────────────── */
+.loader { text-align: center; padding: 40px; color: var(--text2); font-size: 13px; }
+.spinner {
+  display: inline-block; width: 20px; height: 20px;
+  border: 2px solid var(--border); border-top-color: var(--accent);
+  border-radius: 50%; animation: spin .6s linear infinite; margin-right: 8px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Скроллбар */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 4px; }
+
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- ШАПКА -->
+<div class="topbar">
+  <div class="topbar-logo">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10,9 9,9 8,9"/>
+    </svg>
+    ИС Договоров<span class="dot">.</span>
+  </div>
+  <div class="topbar-sep"></div>
+  <div class="conn-badge">
+    <div class="conn-dot" id="connDot"></div>
+    <span id="connStatus">Не подключено</span>
+  </div>
+  <div class="topbar-user" id="topbarUser">—</div>
+  <button class="btn btn-sm btn-secondary" onclick="showSettings()">⚙ Настройки</button>
+</div>
+
+<!-- LAYOUT -->
+<div class="layout">
+  <!-- САЙДБАР -->
+  <nav class="sidebar">
+    <div class="nav-section">Главное</div>
+    <div class="nav-item active" onclick="navigate('dashboard')" id="nav-dashboard">
+      <span class="nav-icon">📊</span> Дашборд
+    </div>
+    <div class="nav-section">Договоры</div>
+    <div class="nav-item" onclick="navigate('contracts')" id="nav-contracts">
+      <span class="nav-icon">📋</span> Все договоры
+    </div>
+    <div class="nav-item" onclick="navigate('stages')" id="nav-stages">
+      <span class="nav-icon">📌</span> Этапы исполнения
+    </div>
+    <div class="nav-item" onclick="navigate('payments')" id="nav-payments">
+      <span class="nav-icon">💳</span> Платежи
+      <span class="nav-badge hidden" id="badgePayments">0</span>
+    </div>
+    <div class="nav-section">Справочники</div>
+    <div class="nav-item" onclick="navigate('organizations')" id="nav-organizations">
+      <span class="nav-icon">🏢</span> Контрагенты
+    </div>
+    <div class="nav-item" onclick="navigate('employees')" id="nav-employees">
+      <span class="nav-icon">👤</span> Сотрудники
+    </div>
+  </nav>
+
+  <!-- КОНТЕНТ -->
+  <main class="content" id="mainContent">
+    <!-- Страницы рендерятся сюда -->
+  </main>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ 
+     ШАБЛОНЫ СТРАНИЦ
+═══════════════════════════════════════════════════════ -->
+
+<!-- НАСТРОЙКИ (первый запуск) -->
+<template id="tpl-settings">
+  <div class="setup-card">
+    <h2>⚙ Подключение к Supabase</h2>
+    <p>Вставьте данные вашего проекта Supabase.<br>Их можно найти в разделе <b>Settings → API</b> вашего проекта.</p>
+    <div class="form-group">
+      <label>Project URL</label>
+      <input type="text" id="sb-url" placeholder="https://eyrecqpcokjolkbeiwjt.supabase.co/rest/v1/">
+    </div>
+    <div class="form-group">
+      <label>Anon Public Key</label>
+      <input type="text" id="sb-key" placeholder="sb_publishable_qZO0tojnDBCLOr4GO_6Jyg_pIm_Ao_A">
+    </div>
+    <div style="display:flex; gap:10px; margin-top:24px">
+      <button class="btn btn-primary" onclick="saveSettings()">✓ Подключиться</button>
+      <button class="btn btn-secondary" onclick="useDemoMode()">▶ Demo-режим</button>
+    </div>
+    <p style="margin-top:16px; font-size:12px; color:var(--text3)">
+      Demo-режим работает с тестовыми данными без реальной БД.
+    </p>
+  </div>
+</template>
+
+<!-- ДАШБОРД -->
+<template id="tpl-dashboard">
+  <div>
+    <div class="page-header">
+      <div class="page-title">Дашборд <span id="dashDate"></span></div>
+      <button class="btn btn-sm btn-secondary" onclick="loadDashboard()">↻ Обновить</button>
+    </div>
+
+    <div class="kpi-grid" id="kpiGrid">
+      <div class="loader"><span class="spinner"></span>Загрузка...</div>
+    </div>
+
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('tab-expiring','tabs-dash')">⚠ Истекают (30 дней)</div>
+      <div class="tab" onclick="switchTab('tab-overdue','tabs-dash')">🔴 Просроченные платежи</div>
+    </div>
+    <div id="tabs-dash">
+      <div id="tab-expiring">
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>№ Договора</th><th>Тема</th><th>Контрагент</th>
+              <th>Дата окончания</th><th>Дней осталось</th><th>Статус</th>
+            </tr></thead>
+            <tbody id="expiringBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div id="tab-overdue" class="hidden">
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>№ Договора</th><th>Контрагент</th><th>Тип платежа</th>
+              <th>Плановая дата</th><th>Сумма</th><th>Просрочено дней</th>
+            </tr></thead>
+            <tbody id="overdueBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<!-- ДОГОВОРЫ -->
+<template id="tpl-contracts">
+  <div>
+    <div class="page-header">
+      <div class="page-title">Договоры</div>
+      <button class="btn btn-primary" onclick="openContractForm()">+ Новый договор</button>
+    </div>
+    <div class="toolbar">
+      <input class="search-box" id="contractSearch" placeholder="🔍 Поиск по номеру, теме, контрагенту..." oninput="filterContracts()">
+      <select class="filter-select" id="contractStatusFilter" onchange="filterContracts()">
+        <option value="">Все статусы</option>
+        <option>Проект</option><option>На согласовании</option>
+        <option>Подписан</option><option>Действует</option>
+        <option>Выполнен</option><option>Расторгнут</option>
+        <option>Приостановлен</option><option>Истёк</option>
+      </select>
+      <select class="filter-select" id="contractTypeFilter" onchange="filterContracts()">
+        <option value="">Все типы</option>
+      </select>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>№ Договора</th><th>Тип</th><th>Тема</th>
+          <th>Контрагент</th><th>Сумма</th>
+          <th>Начало</th><th>Окончание</th>
+          <th>Статус</th><th>Приоритет</th><th></th>
+        </tr></thead>
+        <tbody id="contractsBody"></tbody>
+      </table>
+    </div>
+    <div id="contractsLoader" class="loader"><span class="spinner"></span>Загрузка...</div>
+  </div>
+</template>
+
+<!-- ЭТАПЫ -->
+<template id="tpl-stages">
+  <div>
+    <div class="page-header">
+      <div class="page-title">Этапы исполнения</div>
+    </div>
+    <div class="toolbar">
+      <input class="search-box" id="stageSearch" placeholder="🔍 Поиск..." oninput="filterStages()">
+      <select class="filter-select" id="stageStatusFilter" onchange="filterStages()">
+        <option value="">Все статусы</option>
+        <option>Не начат</option><option>В работе</option>
+        <option>Выполнен</option><option>Просрочен</option><option>Отменён</option>
+      </select>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>№</th><th>Договор</th><th>Этап</th><th>Плановые даты</th>
+          <th>Сумма</th><th>% вып.</th><th>Статус</th><th>Ответственный</th>
+        </tr></thead>
+        <tbody id="stagesBody"></tbody>
+      </table>
+    </div>
+    <div id="stagesLoader" class="loader"><span class="spinner"></span>Загрузка...</div>
+  </div>
+</template>
+
+<!-- ПЛАТЕЖИ -->
+<template id="tpl-payments">
+  <div>
+    <div class="page-header">
+      <div class="page-title">Платежи</div>
+    </div>
+    <div class="toolbar">
+      <input class="search-box" id="paymentSearch" placeholder="🔍 Поиск..." oninput="filterPayments()">
+      <select class="filter-select" id="paymentStatusFilter" onchange="filterPayments()">
+        <option value="">Все статусы</option>
+        <option>Ожидается</option><option>Оплачен</option>
+        <option>Просрочен</option><option>Отменён</option>
+      </select>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Договор</th><th>Направление</th><th>Тип</th>
+          <th>Плановая дата</th><th>Факт. дата</th>
+          <th>Плановая сумма</th><th>Факт. сумма</th><th>Статус</th>
+        </tr></thead>
+        <tbody id="paymentsBody"></tbody>
+      </table>
+    </div>
+    <div id="paymentsLoader" class="loader"><span class="spinner"></span>Загрузка...</div>
+  </div>
+</template>
+
+<!-- КОНТРАГЕНТЫ -->
+<template id="tpl-organizations">
+  <div>
+    <div class="page-header">
+      <div class="page-title">Контрагенты</div>
+      <button class="btn btn-primary" onclick="openOrgForm()">+ Добавить</button>
+    </div>
+    <div class="toolbar">
+      <input class="search-box" id="orgSearch" placeholder="🔍 Поиск по названию, ИНН..." oninput="filterOrgs()">
+      <select class="filter-select" id="orgTypeFilter" onchange="filterOrgs()">
+        <option value="">Все типы</option>
+        <option>ООО</option><option>ОАО</option><option>ЗАО</option><option>ИП</option>
+        <option>ПАО</option><option>АО</option><option>ГУП</option><option>МУП</option>
+      </select>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Название</th><th>Тип</th><th>ИНН</th>
+          <th>Руководитель</th><th>Email</th><th>Телефон</th><th>Статус</th><th></th>
+        </tr></thead>
+        <tbody id="orgsBody"></tbody>
+      </table>
+    </div>
+    <div id="orgsLoader" class="loader"><span class="spinner"></span>Загрузка...</div>
+  </div>
+</template>
+
+<!-- СОТРУДНИКИ -->
+<template id="tpl-employees">
+  <div>
+    <div class="page-header">
+      <div class="page-title">Сотрудники</div>
+      <button class="btn btn-primary" onclick="openEmpForm()">+ Добавить</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>ФИО</th><th>Должность</th><th>Отдел</th><th>Email</th><th>Телефон</th><th>Статус</th><th></th>
+        </tr></thead>
+        <tbody id="employeesBody"></tbody>
+      </table>
+    </div>
+    <div id="employeesLoader" class="loader"><span class="spinner"></span>Загрузка...</div>
+  </div>
+</template>
+
+<!-- ═══════════════════════════════════════════════════════ 
+     СКРИПТ
+═══════════════════════════════════════════════════════ -->
+<script>
+/* ─── ГЛОБАЛЬНОЕ СОСТОЯНИЕ ─── */
+let sb = null;          // Supabase клиент
+let demoMode = false;
+let currentPage = 'dashboard';
+let allContracts = [], allOrgs = [], allEmployees = [], allStages = [], allPayments = [], allTypes = [];
+
+/* ─── ИНИЦИАЛИЗАЦИЯ ─── */
+window.addEventListener('load', () => {
+  const url = localStorage.getItem('sb_url');
+  const key = localStorage.getItem('sb_key');
+  if (url && key) initSupabase(url, key);
+  else showSettings();
+});
+
+function initSupabase(url, key) {
+  try {
+    sb = window.supabase.createClient(url, key);
+    document.getElementById('connDot').classList.add('ok');
+    document.getElementById('connStatus').textContent = 'Подключено';
+    document.getElementById('topbarUser').textContent = new URL(url).hostname;
+    navigate('dashboard');
+  } catch(e) {
+    toast('Ошибка подключения: ' + e.message, 'error');
+    showSettings();
+  }
+}
+
+function saveSettings() {
+  const url = document.getElementById('sb-url').value.trim();
+  const key = document.getElementById('sb-key').value.trim();
+  if (!url || !key) { toast('Заполните оба поля', 'error'); return; }
+  localStorage.setItem('sb_url', url);
+  localStorage.setItem('sb_key', key);
+  initSupabase(url, key);
+}
+
+function useDemoMode() {
+  demoMode = true;
+  document.getElementById('connDot').classList.add('ok');
+  document.getElementById('connStatus').textContent = 'Demo-режим';
+  document.getElementById('topbarUser').textContent = 'demo';
+  loadDemoData();
+  navigate('dashboard');
+}
+
+function showSettings() {
+  renderPage('settings');
+}
+
+/* ─── НАВИГАЦИЯ ─── */
+function navigate(page) {
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  const navEl = document.getElementById('nav-' + page);
+  if (navEl) navEl.classList.add('active');
+  currentPage = page;
+  renderPage(page);
+  if (page === 'dashboard') loadDashboard();
+  if (page === 'contracts') loadContracts();
+  if (page === 'stages') loadStages();
+  if (page === 'payments') loadPayments();
+  if (page === 'organizations') loadOrgs();
+  if (page === 'employees') loadEmployees();
+}
+
+function renderPage(page) {
+  const tpl = document.getElementById('tpl-' + page);
+  if (!tpl) return;
+  document.getElementById('mainContent').innerHTML = tpl.innerHTML;
+}
+
+/* ─── DEMO DATA ─── */
+function loadDemoData() {
+  allTypes = [
+    { id: 't1', name: 'Поставка товаров' }, { id: 't2', name: 'Оказание услуг' },
+    { id: 't3', name: 'Подряд' }, { id: 't4', name: 'Аренда' },
+    { id: 't5', name: 'Государственный контракт' }
+  ];
+  allOrgs = [
+    { id: 'o1', name: 'ООО "ТехноСтрой"', inn: '7701234567', org_type: 'ООО', director_name: 'Смирнов В.А.', email: 'info@technostroy.ru', phone: '+7-495-111-1111', is_active: true },
+    { id: 'o2', name: 'АО "МегаПоставка"', inn: '7709876543', org_type: 'АО', director_name: 'Кузнецов П.И.', email: 'info@megapost.ru', phone: '+7-812-222-2222', is_active: true },
+    { id: 'o3', name: 'ИП Фролов К.В.', inn: '771234567890', org_type: 'ИП', director_name: 'Фролов К.В.', email: 'frolov@mail.ru', phone: '+7-916-333-3333', is_active: true },
+    { id: 'o4', name: 'ООО "ДигиталСофт"', inn: '7723456789', org_type: 'ООО', director_name: 'Тихонов А.С.', email: 'info@digisoft.ru', phone: '+7-843-444-4444', is_active: true },
+    { id: 'o5', name: 'ГУП "СтройКомплекс"', inn: '7734567890', org_type: 'ГУП', director_name: 'Орлов Н.П.', email: 'info@stroycomplex.ru', phone: '+7-495-555-5555', is_active: false }
+  ];
+  allEmployees = [
+    { id: 'e1', full_name: 'Иванов Алексей Петрович', position: 'Руководитель отдела', department: 'Юридический отдел', email: 'ivanov@company.ru', phone: '+7-495-000-0001', is_active: true },
+    { id: 'e2', full_name: 'Петрова Мария Сергеевна', position: 'Юрисконсульт', department: 'Юридический отдел', email: 'petrova@company.ru', phone: '+7-495-000-0002', is_active: true },
+    { id: 'e3', full_name: 'Сидоров Дмитрий Николаевич', position: 'Менеджер по контрактам', department: 'Коммерческий отдел', email: 'sidorov@company.ru', phone: '+7-495-000-0003', is_active: true },
+    { id: 'e4', full_name: 'Козлова Елена Владимировна', position: 'Финансовый директор', department: 'Финансовый отдел', email: 'kozlova@company.ru', phone: '+7-495-000-0004', is_active: true }
+  ];
+  const today = new Date();
+  const d = (days) => { const dt = new Date(today); dt.setDate(dt.getDate() + days); return dt.toISOString().slice(0,10); };
+  allContracts = [
+    { id: 'c1', contract_number: 'ДГВ-2024-001', contract_type_id: 't1', contract_type: 'Поставка товаров', subject: 'Поставка офисного оборудования', counterparty_id: 'o2', counterparty_name: 'АО "МегаПоставка"', total_amount: 850000, currency: 'RUB', sign_date: '2024-01-10', start_date: '2024-01-15', end_date: d(12), status: 'Действует', responsible_name: 'Сидоров Дмитрий Николаевич', priority: 'Высокий' },
+    { id: 'c2', contract_number: 'ДГВ-2024-002', contract_type_id: 't2', contract_type: 'Оказание услуг', subject: 'Разработка корпоративного сайта', counterparty_id: 'o4', counterparty_name: 'ООО "ДигиталСофт"', total_amount: 320000, currency: 'RUB', sign_date: '2024-02-25', start_date: '2024-03-01', end_date: d(-30), status: 'Выполнен', responsible_name: 'Сидоров Дмитрий Николаевич', priority: 'Обычный' },
+    { id: 'c3', contract_number: 'ДГВ-2024-003', contract_type_id: 't4', contract_type: 'Аренда', subject: 'Аренда офисного помещения 250 кв.м.', counterparty_id: 'o3', counterparty_name: 'ИП Фролов К.В.', total_amount: 1200000, currency: 'RUB', sign_date: '2023-12-20', start_date: '2024-01-01', end_date: d(250), status: 'Действует', responsible_name: 'Петрова Мария Сергеевна', priority: 'Высокий' },
+    { id: 'c4', contract_number: 'ДГВ-2025-001', contract_type_id: 't3', contract_type: 'Подряд', subject: 'Ремонт и отделка складского помещения', counterparty_id: 'o1', counterparty_name: 'ООО "ТехноСтрой"', total_amount: 2400000, currency: 'RUB', sign_date: '2025-01-28', start_date: '2025-02-01', end_date: d(110), status: 'Действует', responsible_name: 'Иванов Алексей Петрович', priority: 'Критический' },
+    { id: 'c5', contract_number: 'ДГВ-2025-002', contract_type_id: 't5', contract_type: 'Государственный контракт', subject: 'Поставка компьютерного оборудования для госнужд', counterparty_id: 'o5', counterparty_name: 'ГУП "СтройКомплекс"', total_amount: 5600000, currency: 'RUB', sign_date: '2025-03-10', start_date: '2025-03-15', end_date: d(230), status: 'На согласовании', responsible_name: 'Иванов Алексей Петрович', priority: 'Критический' }
+  ];
+  allStages = [
+    { id: 's1', contract_id: 'c4', contract_number: 'ДГВ-2025-001', stage_number: 1, name: 'Демонтаж и подготовка', planned_start_date: '2025-02-01', planned_end_date: '2025-02-28', planned_amount: 400000, actual_amount: 390000, status: 'Выполнен', completion_percent: 100, responsible_name: 'Иванов Алексей Петрович' },
+    { id: 's2', contract_id: 'c4', contract_number: 'ДГВ-2025-001', stage_number: 2, name: 'Черновые работы', planned_start_date: '2025-03-01', planned_end_date: '2025-04-30', planned_amount: 900000, actual_amount: null, status: 'В работе', completion_percent: 65, responsible_name: 'Иванов Алексей Петрович' },
+    { id: 's3', contract_id: 'c4', contract_number: 'ДГВ-2025-001', stage_number: 3, name: 'Чистовая отделка', planned_start_date: '2025-05-01', planned_end_date: '2025-07-31', planned_amount: 1100000, actual_amount: null, status: 'Не начат', completion_percent: 0, responsible_name: 'Иванов Алексей Петрович' },
+    { id: 's4', contract_id: 'c1', contract_number: 'ДГВ-2024-001', stage_number: 1, name: 'Поставка серверов', planned_start_date: '2024-02-01', planned_end_date: '2024-03-31', planned_amount: 500000, actual_amount: 500000, status: 'Выполнен', completion_percent: 100, responsible_name: 'Сидоров Дмитрий Николаевич' },
+    { id: 's5', contract_id: 'c1', contract_number: 'ДГВ-2024-001', stage_number: 2, name: 'Поставка рабочих станций', planned_start_date: '2024-04-01', planned_end_date: d(5), planned_amount: 350000, actual_amount: null, status: 'В работе', completion_percent: 80, responsible_name: 'Сидоров Дмитрий Николаевич' }
+  ];
+  const pd = (days) => { const dt = new Date(today); dt.setDate(dt.getDate() + days); return dt.toISOString().slice(0,10); };
+  allPayments = [
+    { id: 'p1', contract_id: 'c4', contract_number: 'ДГВ-2025-001', counterparty_name: 'ООО "ТехноСтрой"', payment_type: 'Исходящий', payment_direction: 'Аванс', planned_date: '2025-02-01', actual_date: '2025-02-01', planned_amount: 720000, actual_amount: 720000, currency: 'RUB', status: 'Оплачен' },
+    { id: 'p2', contract_id: 'c4', contract_number: 'ДГВ-2025-001', counterparty_name: 'ООО "ТехноСтрой"', payment_type: 'Исходящий', payment_direction: 'Промежуточный', planned_date: pd(-5), actual_date: null, planned_amount: 900000, actual_amount: null, currency: 'RUB', status: 'Ожидается' },
+    { id: 'p3', contract_id: 'c1', contract_number: 'ДГВ-2024-001', counterparty_name: 'АО "МегаПоставка"', payment_type: 'Исходящий', payment_direction: 'Аванс', planned_date: '2024-01-20', actual_date: '2024-01-20', planned_amount: 255000, actual_amount: 255000, currency: 'RUB', status: 'Оплачен' },
+    { id: 'p4', contract_id: 'c1', contract_number: 'ДГВ-2024-001', counterparty_name: 'АО "МегаПоставка"', payment_type: 'Исходящий', payment_direction: 'Финальный', planned_date: pd(-12), actual_date: null, planned_amount: 595000, actual_amount: null, currency: 'RUB', status: 'Ожидается' },
+    { id: 'p5', contract_id: 'c3', contract_number: 'ДГВ-2024-003', counterparty_name: 'ИП Фролов К.В.', payment_type: 'Исходящий', payment_direction: 'Промежуточный', planned_date: pd(15), actual_date: null, planned_amount: 100000, actual_amount: null, currency: 'RUB', status: 'Ожидается' }
+  ];
+}
+
+/* ─── ДАШБОРД ─── */
+async function loadDashboard() {
+  const el = document.getElementById('kpiGrid');
+  if (!el) return;
+  el.innerHTML = '<div class="loader"><span class="spinner"></span>Загрузка...</div>';
+
+  document.getElementById('dashDate').textContent = '— ' + new Date().toLocaleDateString('ru-RU', {day:'2-digit',month:'long',year:'numeric'});
+
+  let contracts, payments;
+
+  if (demoMode) {
+    contracts = allContracts;
+    payments = allPayments;
+  } else if (sb) {
+    const [rc, rp] = await Promise.all([
+      sb.from('v_contracts_summary').select('*'),
+      sb.from('contract_payments').select('*')
+    ]);
+    contracts = rc.data || [];
+    payments = rp.data || [];
+    allContracts = contracts;
+    allPayments = payments;
+  } else return;
+
+  const active = contracts.filter(c => c.status === 'Действует').length;
+  const completed = contracts.filter(c => c.status === 'Выполнен').length;
+  const terminated = contracts.filter(c => c.status === 'Расторгнут').length;
+  const today = new Date();
+  const expiring = contracts.filter(c => {
+    if (!c.end_date) return false;
+    const diff = (new Date(c.end_date) - today) / 86400000;
+    return diff >= 0 && diff <= 30 && c.status === 'Действует';
+  }).length;
+  const totalAmount = contracts.filter(c => ['Действует','Подписан'].includes(c.status))
+    .reduce((a, c) => a + (parseFloat(c.total_amount) || 0), 0);
+  const overduePayments = payments.filter(p => p.status === 'Ожидается' && new Date(p.planned_date) < today).length;
+
+  el.innerHTML = `
+    <div class="kpi-card kpi-blue"><div class="kpi-label">Всего договоров</div><div class="kpi-value">${contracts.length}</div><div class="kpi-sub">за всё время</div></div>
+    <div class="kpi-card kpi-green"><div class="kpi-label">Действующие</div><div class="kpi-value">${active}</div><div class="kpi-sub">в работе</div></div>
+    <div class="kpi-card"><div class="kpi-label">Выполнены</div><div class="kpi-value" style="color:var(--text)">${completed}</div><div class="kpi-sub">закрыто</div></div>
+    <div class="kpi-card kpi-yellow"><div class="kpi-label">Истекают (30 дн.)</div><div class="kpi-value">${expiring}</div><div class="kpi-sub">требуют внимания</div></div>
+    <div class="kpi-card kpi-red"><div class="kpi-label">Просроч. платежи</div><div class="kpi-value">${overduePayments}</div><div class="kpi-sub">не оплачено</div></div>
+    <div class="kpi-card kpi-orange"><div class="kpi-label">Сумма активных</div><div class="kpi-value" style="font-size:20px">${fmtAmt(totalAmount)}</div><div class="kpi-sub">₽</div></div>
+  `;
+
+  // Таблица истекающих
+  const expiringBody = document.getElementById('expiringBody');
+  const exp = contracts.filter(c => {
+    if (!c.end_date) return false;
+    const diff = (new Date(c.end_date) - today) / 86400000;
+    return diff >= 0 && diff <= 30 && c.status === 'Действует';
+  });
+  expiringBody.innerHTML = exp.length ? exp.map(c => {
+    const days = Math.ceil((new Date(c.end_date) - today) / 86400000);
+    return `<tr onclick="viewContract('${c.id}')">
+      <td class="td-num">${c.contract_number}</td>
+      <td>${c.subject}</td>
+      <td>${c.counterparty_name || '—'}</td>
+      <td>${fmtDate(c.end_date)}</td>
+      <td><span class="badge badge-yellow">⏰ ${days} дн.</span></td>
+      <td>${statusBadge(c.status)}</td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="6" class="loader">Нет договоров, истекающих в ближайшие 30 дней</td></tr>';
+
+  // Просроченные платежи
+  const overdueBody = document.getElementById('overdueBody');
+  const overdue = payments.filter(p => p.status === 'Ожидается' && new Date(p.planned_date) < today);
+  overdueBody.innerHTML = overdue.length ? overdue.map(p => {
+    const days = Math.ceil((today - new Date(p.planned_date)) / 86400000);
+    const contract = allContracts.find(c => c.id === p.contract_id);
+    return `<tr>
+      <td class="td-num">${p.contract_number || (contract ? contract.contract_number : '—')}</td>
+      <td>${p.counterparty_name || (contract ? contract.counterparty_name : '—')}</td>
+      <td>${p.payment_type || '—'}</td>
+      <td>${fmtDate(p.planned_date)}</td>
+      <td class="td-amount">${fmtAmt(p.planned_amount)} ₽</td>
+      <td><span class="badge badge-red">🔴 ${days} дн.</span></td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="6" class="loader">Просроченных платежей нет</td></tr>';
+
+  // Бейдж в меню
+  const badge = document.getElementById('badgePayments');
+  if (badge) { badge.textContent = overduePayments; badge.classList.toggle('hidden', overduePayments === 0); }
+}
+
+/* ─── ДОГОВОРЫ ─── */
+async function loadContracts() {
+  const loader = document.getElementById('contractsLoader');
+  const body = document.getElementById('contractsBody');
+  if (!body) return;
+  loader.classList.remove('hidden');
+
+  // Заполняем фильтр типов
+  const typeFilter = document.getElementById('contractTypeFilter');
+  if (typeFilter && allTypes.length) {
+    typeFilter.innerHTML = '<option value="">Все типы</option>' + allTypes.map(t => `<option>${t.name}</option>`).join('');
+  }
+
+  if (demoMode) {
+    if (!allContracts.length) loadDemoData();
+    renderContracts(allContracts);
+    loader.classList.add('hidden');
+    return;
+  }
+  if (!sb) return;
+
+  const { data, error } = await sb.from('v_contracts_summary').select('*').order('created_at', { ascending: false });
+  if (error) { toast('Ошибка: ' + error.message, 'error'); loader.classList.add('hidden'); return; }
+  allContracts = data || [];
+  renderContracts(allContracts);
+  loader.classList.add('hidden');
+}
+
+function renderContracts(list) {
+  const body = document.getElementById('contractsBody');
+  if (!body) return;
+  if (!list.length) { body.innerHTML = '<tr><td colspan="10"><div class="empty-state"><div class="empty-icon">📋</div><p>Договоры не найдены</p></div></td></tr>'; return; }
+  body.innerHTML = list.map(c => `
+    <tr onclick="viewContract('${c.id}')">
+      <td class="td-num">${c.contract_number}</td>
+      <td class="td-muted">${c.contract_type || '—'}</td>
+      <td>${c.subject}</td>
+      <td>${c.counterparty_name || '—'}</td>
+      <td class="td-amount">${c.total_amount ? fmtAmt(c.total_amount) + ' ₽' : '—'}</td>
+      <td class="td-muted">${fmtDate(c.start_date)}</td>
+      <td class="td-muted">${c.end_date ? fmtDate(c.end_date) : '—'}</td>
+      <td>${statusBadge(c.status)}</td>
+      <td>${priorityBadge(c.priority)}</td>
+      <td><button class="btn btn-sm btn-secondary" onclick="event.stopPropagation();openContractForm('${c.id}')">✏</button></td>
+    </tr>
+  `).join('');
+}
+
+function filterContracts() {
+  const q = (document.getElementById('contractSearch')?.value || '').toLowerCase();
+  const st = document.getElementById('contractStatusFilter')?.value || '';
+  const tp = document.getElementById('contractTypeFilter')?.value || '';
+  const filtered = allContracts.filter(c =>
+    (!q || [c.contract_number, c.subject, c.counterparty_name].join(' ').toLowerCase().includes(q)) &&
+    (!st || c.status === st) &&
+    (!tp || c.contract_type === tp)
+  );
+  renderContracts(filtered);
+}
+
+/* ─── ЭТАПЫ ─── */
+async function loadStages() {
+  const loader = document.getElementById('stagesLoader');
+  const body = document.getElementById('stagesBody');
+  if (!body) return;
+
+  if (demoMode) {
+    renderStages(allStages); loader.classList.add('hidden'); return;
+  }
+  if (!sb) return;
+  loader.classList.remove('hidden');
+  const { data, error } = await sb.from('contract_stages')
+    .select('*, contracts(contract_number), employees(full_name)')
+    .order('planned_start_date');
+  if (error) { toast('Ошибка: ' + error.message, 'error'); loader.classList.add('hidden'); return; }
+  allStages = (data || []).map(s => ({...s, contract_number: s.contracts?.contract_number, responsible_name: s.employees?.full_name}));
+  renderStages(allStages); loader.classList.add('hidden');
+}
+
+function renderStages(list) {
+  const body = document.getElementById('stagesBody');
+  if (!body) return;
+  if (!list.length) { body.innerHTML = '<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">📌</div><p>Этапы не найдены</p></div></td></tr>'; return; }
+  body.innerHTML = list.map(s => `
+    <tr>
+      <td class="td-num">${s.stage_number}</td>
+      <td class="td-muted">${s.contract_number || '—'}</td>
+      <td>${s.name}</td>
+      <td class="td-muted">${fmtDate(s.planned_start_date)} — ${fmtDate(s.planned_end_date)}</td>
+      <td class="td-amount">${s.planned_amount ? fmtAmt(s.planned_amount) + ' ₽' : '—'}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="progress-bar" style="width:80px"><div class="progress-fill" style="width:${s.completion_percent}%"></div></div>
+          <span style="font-size:12px;color:var(--text2)">${s.completion_percent}%</span>
+        </div>
+      </td>
+      <td>${stageBadge(s.status)}</td>
+      <td class="td-muted">${s.responsible_name || '—'}</td>
+    </tr>
+  `).join('');
+}
+
+function filterStages() {
+  const q = (document.getElementById('stageSearch')?.value || '').toLowerCase();
+  const st = document.getElementById('stageStatusFilter')?.value || '';
+  renderStages(allStages.filter(s =>
+    (!q || [s.name, s.contract_number].join(' ').toLowerCase().includes(q)) &&
+    (!st || s.status === st)
+  ));
+}
+
+/* ─── ПЛАТЕЖИ ─── */
+async function loadPayments() {
+  const loader = document.getElementById('paymentsLoader');
+  const body = document.getElementById('paymentsBody');
+  if (!body) return;
+
+  if (demoMode) { renderPayments(allPayments); loader.classList.add('hidden'); return; }
+  if (!sb) return;
+  loader.classList.remove('hidden');
+  const { data, error } = await sb.from('contract_payments')
+    .select('*, contracts(contract_number, organizations(name))')
+    .order('planned_date');
+  if (error) { toast('Ошибка: ' + error.message, 'error'); loader.classList.add('hidden'); return; }
+  allPayments = (data || []).map(p => ({...p, contract_number: p.contracts?.contract_number, counterparty_name: p.contracts?.organizations?.name}));
+  renderPayments(allPayments); loader.classList.add('hidden');
+}
+
+function renderPayments(list) {
+  const body = document.getElementById('paymentsBody');
+  if (!body) return;
+  if (!list.length) { body.innerHTML = '<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">💳</div><p>Платежей нет</p></div></td></tr>'; return; }
+  const today = new Date();
+  body.innerHTML = list.map(p => {
+    const isOverdue = p.status === 'Ожидается' && new Date(p.planned_date) < today;
+    return `<tr style="${isOverdue ? 'background:rgba(248,81,73,.05)' : ''}">
+      <td class="td-num">${p.contract_number || '—'}</td>
+      <td><span class="badge ${p.payment_type === 'Входящий' ? 'badge-green' : 'badge-blue'}">${p.payment_type}</span></td>
+      <td class="td-muted">${p.payment_direction || '—'}</td>
+      <td class="td-muted">${fmtDate(p.planned_date)}</td>
+      <td class="td-muted">${p.actual_date ? fmtDate(p.actual_date) : '—'}</td>
+      <td class="td-amount">${fmtAmt(p.planned_amount)} ₽</td>
+      <td class="td-amount">${p.actual_amount ? fmtAmt(p.actual_amount) + ' ₽' : '—'}</td>
+      <td>${paymentBadge(p.status, isOverdue)}</td>
+    </tr>`;
+  }).join('');
+}
+
+function filterPayments() {
+  const q = (document.getElementById('paymentSearch')?.value || '').toLowerCase();
+  const st = document.getElementById('paymentStatusFilter')?.value || '';
+  renderPayments(allPayments.filter(p =>
+    (!q || [p.contract_number, p.counterparty_name].join(' ').toLowerCase().includes(q)) &&
+    (!st || p.status === st)
+  ));
+}
+
+/* ─── КОНТРАГЕНТЫ ─── */
+async function loadOrgs() {
+  const loader = document.getElementById('orgsLoader');
+  const body = document.getElementById('orgsBody');
+  if (!body) return;
+
+  if (demoMode) { renderOrgs(allOrgs); loader.classList.add('hidden'); return; }
+  if (!sb) return;
+  loader.classList.remove('hidden');
+  const { data, error } = await sb.from('organizations').select('*').order('name');
+  if (error) { toast('Ошибка: ' + error.message, 'error'); loader.classList.add('hidden'); return; }
+  allOrgs = data || [];
+  renderOrgs(allOrgs); loader.classList.add('hidden');
+}
+
+function renderOrgs(list) {
+  const body = document.getElementById('orgsBody');
+  if (!body) return;
+  if (!list.length) { body.innerHTML = '<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">🏢</div><p>Контрагентов нет</p></div></td></tr>'; return; }
+  body.innerHTML = list.map(o => `
+    <tr>
+      <td><b>${o.name}</b></td>
+      <td class="td-muted">${o.org_type || '—'}</td>
+      <td class="td-muted">${o.inn || '—'}</td>
+      <td class="td-muted">${o.director_name || '—'}</td>
+      <td class="td-muted">${o.email || '—'}</td>
+      <td class="td-muted">${o.phone || '—'}</td>
+      <td><span class="badge ${o.is_active ? 'badge-green' : 'badge-gray'}">${o.is_active ? 'Активен' : 'Неактивен'}</span></td>
+      <td><button class="btn btn-sm btn-secondary" onclick="openOrgForm('${o.id}')">✏</button></td>
+    </tr>
+  `).join('');
+}
+
+function filterOrgs() {
+  const q = (document.getElementById('orgSearch')?.value || '').toLowerCase();
+  const tp = document.getElementById('orgTypeFilter')?.value || '';
+  renderOrgs(allOrgs.filter(o =>
+    (!q || [o.name, o.inn].join(' ').toLowerCase().includes(q)) && (!tp || o.org_type === tp)
+  ));
+}
+
+/* ─── СОТРУДНИКИ ─── */
+async function loadEmployees() {
+  const loader = document.getElementById('employeesLoader');
+  const body = document.getElementById('employeesBody');
+  if (!body) return;
+
+  if (demoMode) { renderEmployees(allEmployees); loader.classList.add('hidden'); return; }
+  if (!sb) return;
+  loader.classList.remove('hidden');
+  const { data, error } = await sb.from('employees').select('*').order('full_name');
+  if (error) { toast('Ошибка: ' + error.message, 'error'); loader.classList.add('hidden'); return; }
+  allEmployees = data || [];
+  renderEmployees(allEmployees); loader.classList.add('hidden');
+}
+
+function renderEmployees(list) {
+  const body = document.getElementById('employeesBody');
+  if (!body) return;
+  if (!list.length) { body.innerHTML = '<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">👤</div><p>Сотрудников нет</p></div></td></tr>'; return; }
+  body.innerHTML = list.map(e => `
+    <tr>
+      <td><b>${e.full_name}</b></td>
+      <td class="td-muted">${e.position || '—'}</td>
+      <td class="td-muted">${e.department || '—'}</td>
+      <td class="td-muted">${e.email || '—'}</td>
+      <td class="td-muted">${e.phone || '—'}</td>
+      <td><span class="badge ${e.is_active ? 'badge-green' : 'badge-gray'}">${e.is_active ? 'Активен' : 'Неактивен'}</span></td>
+      <td><button class="btn btn-sm btn-secondary" onclick="openEmpForm('${e.id}')">✏</button></td>
+    </tr>
+  `).join('');
+}
+
+/* ─── ФОРМЫ ─── */
+async function openContractForm(id = null) {
+  let contract = null;
+  if (id) contract = allContracts.find(c => c.id === id);
+
+  // Подгружаем справочники если не загружены
+  if (!allTypes.length && sb) {
+    const {data} = await sb.from('contract_types').select('*');
+    allTypes = data || [];
+  }
+  if (!allOrgs.length && sb) {
+    const {data} = await sb.from('organizations').select('id, name');
+    allOrgs = data || [];
+  }
+  if (!allEmployees.length && sb) {
+    const {data} = await sb.from('employees').select('id, full_name');
+    allEmployees = data || [];
+  }
+
+  const typeOpts = allTypes.map(t => `<option value="${t.id}" ${contract?.contract_type_id === t.id ? 'selected' : ''}>${t.name}</option>`).join('');
+  const orgOpts = allOrgs.map(o => `<option value="${o.id}" ${contract?.counterparty_id === o.id ? 'selected' : ''}>${o.name}</option>`).join('');
+  const empOpts = allEmployees.map(e => `<option value="${e.id}" ${contract?.responsible_employee_id === e.id ? 'selected' : ''}>${e.full_name}</option>`).join('');
+
+  const statusOpts = ['Проект','На согласовании','Подписан','Действует','Выполнен','Расторгнут','Приостановлен','Истёк']
+    .map(s => `<option ${contract?.status === s ? 'selected' : ''}>${s}</option>`).join('');
+  const priorOpts = ['Низкий','Обычный','Высокий','Критический']
+    .map(s => `<option ${contract?.priority === s ? 'selected' : ''}>${s}</option>`).join('');
+
+  modal(`${id ? 'Редактировать' : 'Новый'} договор`, `
+    <div class="section-divider">Основная информация</div>
+    <div class="form-row">
+      <div class="form-group"><label>Номер договора *</label><input id="f-num" value="${contract?.contract_number || ''}"></div>
+      <div class="form-group"><label>Тип договора</label><select id="f-type"><option value="">—</option>${typeOpts}</select></div>
+    </div>
+    <div class="form-row cols1">
+      <div class="form-group"><label>Предмет договора *</label><input id="f-subject" value="${contract?.subject || ''}"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Контрагент</label><select id="f-org"><option value="">—</option>${orgOpts}</select></div>
+      <div class="form-group"><label>Ответственный сотрудник</label><select id="f-emp"><option value="">—</option>${empOpts}</select></div>
+    </div>
+    <div class="section-divider">Финансы и сроки</div>
+    <div class="form-row cols3">
+      <div class="form-group"><label>Сумма (₽)</label><input type="number" id="f-amount" value="${contract?.total_amount || ''}"></div>
+      <div class="form-group"><label>Дата подписания</label><input type="date" id="f-sign" value="${contract?.sign_date || ''}"></div>
+      <div class="form-group"><label>Дата начала *</label><input type="date" id="f-start" value="${contract?.start_date || ''}"></div>
+    </div>
+    <div class="form-row cols3">
+      <div class="form-group"><label>Дата окончания</label><input type="date" id="f-end" value="${contract?.end_date || ''}"></div>
+      <div class="form-group"><label>Статус</label><select id="f-status">${statusOpts}</select></div>
+      <div class="form-group"><label>Приоритет</label><select id="f-priority">${priorOpts}</select></div>
+    </div>
+    <div class="form-row cols1">
+      <div class="form-group"><label>Примечания</label><textarea id="f-notes" rows="3">${contract?.notes || ''}</textarea></div>
+    </div>
+  `, async () => {
+    const num = document.getElementById('f-num').value.trim();
+    const subj = document.getElementById('f-subject').value.trim();
+    const start = document.getElementById('f-start').value;
+    if (!num || !subj || !start) { toast('Заполните обязательные поля', 'error'); return false; }
+
+    const payload = {
+      contract_number: num,
+      contract_type_id: document.getElementById('f-type').value || null,
+      subject: subj,
+      counterparty_id: document.getElementById('f-org').value || null,
+      responsible_employee_id: document.getElementById('f-emp').value || null,
+      total_amount: parseFloat(document.getElementById('f-amount').value) || null,
+      sign_date: document.getElementById('f-sign').value || null,
+      start_date: start,
+      end_date: document.getElementById('f-end').value || null,
+      status: document.getElementById('f-status').value,
+      priority: document.getElementById('f-priority').value,
+      notes: document.getElementById('f-notes').value
+    };
+
+    if (demoMode) {
+      if (id) Object.assign(contract, payload);
+      else allContracts.unshift({ id: 'c' + Date.now(), ...payload });
+      toast('Сохранено (demo)', 'success');
+      loadContracts();
+      return true;
+    }
+
+    const { error } = id
+      ? await sb.from('contracts').update(payload).eq('id', id)
+      : await sb.from('contracts').insert(payload);
+    if (error) { toast('Ошибка: ' + error.message, 'error'); return false; }
+    toast('Договор сохранён', 'success');
+    loadContracts();
+    return true;
+  });
+}
+
+async function openOrgForm(id = null) {
+  const org = id ? allOrgs.find(o => o.id === id) : null;
+  const typeOpts = ['ООО','ОАО','ЗАО','ИП','ПАО','АО','НКО','ГУП','МУП','Физ. лицо']
+    .map(t => `<option ${org?.org_type === t ? 'selected' : ''}>${t}</option>`).join('');
+
+  modal(`${id ? 'Редактировать' : 'Новый'} контрагент`, `
+    <div class="form-row">
+      <div class="form-group"><label>Наименование *</label><input id="f-name" value="${org?.name || ''}"></div>
+      <div class="form-group"><label>Тип организации</label><select id="f-orgtype"><option value="">—</option>${typeOpts}</select></div>
+    </div>
+    <div class="form-row cols3">
+      <div class="form-group"><label>ИНН</label><input id="f-inn" value="${org?.inn || ''}"></div>
+      <div class="form-group"><label>КПП</label><input id="f-kpp" value="${org?.kpp || ''}"></div>
+      <div class="form-group"><label>ОГРН</label><input id="f-ogrn" value="${org?.ogrn || ''}"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Руководитель</label><input id="f-dir" value="${org?.director_name || ''}"></div>
+      <div class="form-group"><label>Email</label><input type="email" id="f-email" value="${org?.email || ''}"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Телефон</label><input id="f-phone" value="${org?.phone || ''}"></div>
+      <div class="form-group"><label>Юридический адрес</label><input id="f-addr" value="${org?.legal_address || ''}"></div>
+    </div>
+  `, async () => {
+    const name = document.getElementById('f-name').value.trim();
+    if (!name) { toast('Укажите наименование', 'error'); return false; }
+    const payload = {
+      name, org_type: document.getElementById('f-orgtype').value || null,
+      inn: document.getElementById('f-inn').value || null,
+      kpp: document.getElementById('f-kpp').value || null,
+      ogrn: document.getElementById('f-ogrn').value || null,
+      director_name: document.getElementById('f-dir').value || null,
+      email: document.getElementById('f-email').value || null,
+      phone: document.getElementById('f-phone').value || null,
+      legal_address: document.getElementById('f-addr').value || null
+    };
+    if (demoMode) {
+      if (id) Object.assign(org, payload);
+      else allOrgs.push({ id: 'o' + Date.now(), is_active: true, ...payload });
+      toast('Сохранено (demo)', 'success'); loadOrgs(); return true;
+    }
+    const { error } = id
+      ? await sb.from('organizations').update(payload).eq('id', id)
+      : await sb.from('organizations').insert(payload);
+    if (error) { toast('Ошибка: ' + error.message, 'error'); return false; }
+    toast('Контрагент сохранён', 'success'); loadOrgs(); return true;
+  });
+}
+
+async function openEmpForm(id = null) {
+  const emp = id ? allEmployees.find(e => e.id === id) : null;
+  modal(`${id ? 'Редактировать' : 'Новый'} сотрудник`, `
+    <div class="form-row">
+      <div class="form-group"><label>ФИО *</label><input id="f-fn" value="${emp?.full_name || ''}"></div>
+      <div class="form-group"><label>Должность</label><input id="f-pos" value="${emp?.position || ''}"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Отдел</label><input id="f-dept" value="${emp?.department || ''}"></div>
+      <div class="form-group"><label>Email</label><input type="email" id="f-em" value="${emp?.email || ''}"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Телефон</label><input id="f-ph" value="${emp?.phone || ''}"></div>
+    </div>
+  `, async () => {
+    const fn = document.getElementById('f-fn').value.trim();
+    if (!fn) { toast('Укажите ФИО', 'error'); return false; }
+    const payload = { full_name: fn, position: document.getElementById('f-pos').value||null, department: document.getElementById('f-dept').value||null, email: document.getElementById('f-em').value||null, phone: document.getElementById('f-ph').value||null };
+    if (demoMode) {
+      if (id) Object.assign(emp, payload);
+      else allEmployees.push({ id: 'e'+Date.now(), is_active: true, ...payload });
+      toast('Сохранено (demo)', 'success'); loadEmployees(); return true;
+    }
+    const { error } = id ? await sb.from('employees').update(payload).eq('id', id) : await sb.from('employees').insert(payload);
+    if (error) { toast('Ошибка: ' + error.message, 'error'); return false; }
+    toast('Сотрудник сохранён', 'success'); loadEmployees(); return true;
+  });
+}
+
+function viewContract(id) {
+  const c = allContracts.find(x => x.id === id);
+  if (!c) return;
+  const stages = allStages.filter(s => s.contract_id === id);
+  const payments = allPayments.filter(p => p.contract_id === id);
+
+  const stagesHtml = stages.length ? `
+    <div class="detail-stages">
+      <h4>📌 Этапы исполнения</h4>
+      <div class="table-wrap"><table>
+        <thead><tr><th>№</th><th>Наименование</th><th>Сроки</th><th>Сумма</th><th>%</th><th>Статус</th></tr></thead>
+        <tbody>${stages.map(s => `<tr>
+          <td>${s.stage_number}</td><td>${s.name}</td>
+          <td class="td-muted">${fmtDate(s.planned_start_date)} — ${fmtDate(s.planned_end_date)}</td>
+          <td class="td-amount">${s.planned_amount ? fmtAmt(s.planned_amount)+' ₽' : '—'}</td>
+          <td>${s.completion_percent}%</td><td>${stageBadge(s.status)}</td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+    </div>` : '';
+
+  const paymentsHtml = payments.length ? `
+    <div class="detail-payments">
+      <h4>💳 Платежи</h4>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Тип</th><th>Направление</th><th>Плановая дата</th><th>Плановая сумма</th><th>Статус</th></tr></thead>
+        <tbody>${payments.map(p => `<tr>
+          <td>${p.payment_type}</td><td class="td-muted">${p.payment_direction||'—'}</td>
+          <td class="td-muted">${fmtDate(p.planned_date)}</td>
+          <td class="td-amount">${fmtAmt(p.planned_amount)} ₽</td>
+          <td>${paymentBadge(p.status, false)}</td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+    </div>` : '';
+
+  modal(`Договор ${c.contract_number}`, `
+    <dl class="detail-grid">
+      <div class="detail-row"><dt>Номер</dt><dd><b>${c.contract_number}</b></dd></div>
+      <div class="detail-row"><dt>Статус</dt><dd>${statusBadge(c.status)}</dd></div>
+      <div class="detail-row"><dt>Тип</dt><dd>${c.contract_type || '—'}</dd></div>
+      <div class="detail-row"><dt>Приоритет</dt><dd>${priorityBadge(c.priority)}</dd></div>
+      <div class="detail-row"><dt>Предмет</dt><dd>${c.subject}</dd></div>
+      <div class="detail-row"><dt>Контрагент</dt><dd>${c.counterparty_name || '—'}</dd></div>
+      <div class="detail-row"><dt>Сумма</dt><dd class="td-amount">${c.total_amount ? fmtAmt(c.total_amount)+' ₽' : '—'}</dd></div>
+      <div class="detail-row"><dt>Ответственный</dt><dd>${c.responsible_name || '—'}</dd></div>
+      <div class="detail-row"><dt>Дата подписания</dt><dd>${fmtDate(c.sign_date)}</dd></div>
+      <div class="detail-row"><dt>Период действия</dt><dd>${fmtDate(c.start_date)} — ${c.end_date ? fmtDate(c.end_date) : 'бессрочно'}</dd></div>
+    </dl>
+    ${stagesHtml}${paymentsHtml}
+    ${c.notes ? `<div style="margin-top:16px;padding:12px;background:var(--bg3);border-radius:6px;font-size:13px;color:var(--text2)">${c.notes}</div>` : ''}
+  `, null, [
+    { label: '✏ Редактировать', cls: 'btn-secondary', action: () => { closeModal(); openContractForm(id); } }
+  ]);
+}
+
+/* ─── МОДАЛЬНОЕ ОКНО ─── */
+function modal(title, body, onSave, extraBtns = []) {
+  const ov = document.createElement('div');
+  ov.className = 'modal-overlay';
+  ov.innerHTML = `
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">${title}</div>
+        <button class="modal-close" onclick="closeModal()">×</button>
+      </div>
+      <div class="modal-body">${body}</div>
+      <div class="modal-footer">
+        ${extraBtns.map((b,i) => `<button class="btn ${b.cls}" id="mbtn${i}">${b.label}</button>`).join('')}
+        <button class="btn btn-secondary" onclick="closeModal()">Закрыть</button>
+        ${onSave ? '<button class="btn btn-primary" id="modalSave">💾 Сохранить</button>' : ''}
+      </div>
+    </div>`;
+  document.body.appendChild(ov);
+  ov.addEventListener('click', e => { if (e.target === ov) closeModal(); });
+  extraBtns.forEach((b, i) => { document.getElementById('mbtn'+i)?.addEventListener('click', b.action); });
+  if (onSave) {
+    document.getElementById('modalSave').addEventListener('click', async () => {
+      const ok = await onSave();
+      if (ok) closeModal();
+    });
+  }
+}
+
+function closeModal() {
+  document.querySelector('.modal-overlay')?.remove();
+}
+
+/* ─── ВКЛАДКИ ─── */
+function switchTab(activeId, groupId) {
+  const container = document.getElementById(groupId);
+  if (!container) return;
+  container.querySelectorAll('[id^="tab-"]').forEach(el => el.classList.add('hidden'));
+  document.getElementById(activeId)?.classList.remove('hidden');
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+}
+
+/* ─── УТИЛИТЫ ─── */
+function fmtDate(d) {
+  if (!d) return '—';
+  const dt = new Date(d);
+  return dt.toLocaleDateString('ru-RU', {day:'2-digit', month:'2-digit', year:'numeric'});
+}
+
+function fmtAmt(n) {
+  if (n == null) return '—';
+  return new Intl.NumberFormat('ru-RU').format(Math.round(parseFloat(n)));
+}
+
+function statusBadge(s) {
+  const map = {
+    'Проект': 'badge-gray', 'На согласовании': 'badge-yellow',
+    'Подписан': 'badge-blue', 'Действует': 'badge-green',
+    'Выполнен': 'badge-purple', 'Расторгнут': 'badge-red',
+    'Приостановлен': 'badge-orange', 'Истёк': 'badge-red'
+  };
+  return `<span class="badge ${map[s]||'badge-gray'}">${s||'—'}</span>`;
+}
+
+function stageBadge(s) {
+  const map = { 'Не начат':'badge-gray','В работе':'badge-blue','Выполнен':'badge-green','Просрочен':'badge-red','Отменён':'badge-orange' };
+  return `<span class="badge ${map[s]||'badge-gray'}">${s||'—'}</span>`;
+}
+
+function paymentBadge(s, overdue) {
+  if (overdue) return `<span class="badge badge-red">🔴 Просрочен</span>`;
+  const map = { 'Ожидается':'badge-yellow','Оплачен':'badge-green','Просрочен':'badge-red','Отменён':'badge-gray' };
+  return `<span class="badge ${map[s]||'badge-gray'}">${s||'—'}</span>`;
+}
+
+function priorityBadge(p) {
+  const map = { 'Низкий':'badge-gray','Обычный':'badge-blue','Высокий':'badge-yellow','Критический':'badge-red' };
+  return `<span class="badge ${map[p]||'badge-gray'}">${p||'—'}</span>`;
+}
+
+function toast(msg, type = 'success') {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+</script>
+</body>
+</html>
